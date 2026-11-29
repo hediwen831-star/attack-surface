@@ -5,6 +5,19 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.4] - 2026-11-29
+
+### 修复
+
+- 负向对照的 query 里，纯数字与 UUID 形态的资源 ID 现在会替换成哨兵值。
+  只保留原 query 时，`/user?id=123` 的对照请求仍带 `id=123`，
+  返回同一份内容，会被判成「通配响应」，真实漏洞反而丢掉。
+- README 写清了 token 的保护范围：只保护扫描触发接口，只读接口不鉴权。
+
+### 变更
+
+- 测试 434 → 435（新增 query ID 替换的断言）。
+
 ## [0.1.3] - 2026-11-23
 
 ### 修复
@@ -216,7 +229,8 @@
 - 内置指纹规则改为按相对包目录解析，而非相对工作目录。按工作目录解析时，从项目根
   目录之外执行会导致规则数静默降为 0，且没有任何报错。
 
-[Unreleased]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/hediwen831-star/attack-surface/compare/v0.1.0...v0.1.1

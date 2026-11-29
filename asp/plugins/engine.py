@@ -41,6 +41,7 @@ from __future__ import annotations
 import asyncio
 import json
 import random
+import re
 import string
 import time
 from collections.abc import Sequence
@@ -229,10 +230,38 @@ def _random_control_url(url: str) -> str:
     # 保留原 query 很重要：有些接口缺了必需参数会直接 4xx，
     # 而 4xx 在调用侧被当作「无法判定、保守放过」——
     # 丢掉 query 等于让这些接口的通配检测静默失效。
+    #
+    # 但只保留原样还不够：如果资源 ID 在 query 里（/user?id=123），
+    # 对照请求仍带着同一个 ID，会拿到同一份内容，被误判成「通配响应」，
+    # 真实漏洞反而被丢掉。所以把「像 ID」的值换成哨兵值，其余参数原样保留。
     if parsed.query:
-        control_path = f"{control_path}?{parsed.query}"
+        control_path = f"{control_path}?{_replace_id_values(parsed.query)}"
 
     return f"{parsed.scheme}://{parsed.netloc}{control_path}"
+
+
+_ID_LIKE = re.compile(r"^(?:\d{1,19}|[0-9a-fA-F]{32}|[0-9a-fA-F-]{36})$")
+
+
+def _replace_id_values(query: str) -> str:
+    """把 query 里像资源 ID 的值换成哨兵值，其余参数不动。
+
+    只处理纯数字与 UUID —— 这两类是最常见的资源标识；
+    带引号/空格/编码的注入载荷不做替换，避免把「对照」变成另一个攻击请求。
+    """
+    pairs: list[str] = []
+    for pair in query.split("&"):
+        if "=" not in pair:
+            pairs.append(pair)
+            continue
+        key, value = pair.split("=", 1)
+        if value.isdigit():
+            pairs.append(f"{key}=999999999999")
+        elif _ID_LIKE.match(value):
+            pairs.append(f"{key}=00000000-0000-4000-8000-000000000000")
+        else:
+            pairs.append(pair)
+    return "&".join(pairs)
 
 
 async def _negative_control(

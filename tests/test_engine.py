@@ -479,9 +479,29 @@ def test_random_control_url_keeps_query():
 
     from asp.plugins.engine import _random_control_url
 
-    control = _random_control_url("http://example.com/api/users/123?token=abc&page=2")
+    control = _random_control_url("http://example.com/api/users/123?token=abc&page=two")
     parsed = urlparse(control)
 
     assert parsed.path.startswith("/api/users/")
     assert "123" not in parsed.path
-    assert parsed.query == "token=abc&page=2"
+    assert parsed.query == "token=abc&page=two"
+
+
+def test_random_control_url_replaces_numeric_and_uuid_query_ids():
+    """query 里的资源 ID 必须换成哨兵值。
+
+    只保留原 query 时，/user?id=123 的对照请求仍是 id=123，
+    会拿到同一份内容，被判成「通配响应」——真漏洞被丢掉。
+    """
+    from urllib.parse import parse_qs, urlparse
+
+    from asp.plugins.engine import _random_control_url
+
+    control = _random_control_url(
+        "http://example.com/user?id=123&lang=zh&trace=550e8400-e29b-41d4-a716-446655440000"
+    )
+    query = parse_qs(urlparse(control).query)
+
+    assert query["id"] == ["999999999999"]
+    assert query["lang"] == ["zh"]
+    assert query["trace"] == ["00000000-0000-4000-8000-000000000000"]

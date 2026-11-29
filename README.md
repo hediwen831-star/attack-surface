@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hediwen831-star/attack-surface/actions/workflows/ci.yml/badge.svg)](https://github.com/hediwen831-star/attack-surface/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-434%20passed-brightgreen)](#测试)
+[![Tests](https://img.shields.io/badge/tests-435%20passed-brightgreen)](#测试)
 [![Ruff](https://img.shields.io/badge/lint-ruff%20clean-brightgreen)](https://github.com/astral-sh/ruff)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Docker](https://img.shields.io/badge/docker-compose%20ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
@@ -12,7 +12,7 @@
 
 ```
 Python 3.11+ · asyncio · FastAPI 就绪 · SQLite/PostgreSQL · 自研 YAML PoC 引擎
-434 个单元测试 · ruff 零告警 · 零网络依赖的单测 · Web 看板 + REST 接口
+435 个单元测试 · ruff 零告警 · 零网络依赖的单测 · Web 看板 + REST 接口
 ```
 
 ---
@@ -103,7 +103,7 @@ flowchart TB
 | **端口扫描与服务识别** | asyncio TCP 连接扫描 + 两阶段 banner 抓取（先静默读，未果再按端口类型主动探测） |
 | **Web 指纹识别** | favicon mmh3 哈希（纯 Python 实现，与官方库逐字节一致）+ 46 条内置规则 + 置信度累加 |
 | **报告导出** | JSON / Markdown / HTML 三种格式，**跨任务聚合**（同一目标的多条扫描链路汇总成一份） |
-| **Web 看板与 REST 接口** | FastAPI + 单页看板（**可选依赖**）：触发扫描、浏览结果、导出报告，含 token 鉴权与绑定安全检查 |
+| **Web 看板与 REST 接口** | FastAPI + 单页看板（**可选依赖**）：触发扫描、浏览结果、导出报告。扫描触发接口需 token；只读接口不鉴权，默认只绑回环 |
 | **LLM 辅助告警降噪** | 可插拔 provider（OpenAI 兼容接口 / 无 key 时启发式降级），在**标注样本上可量化评估**效果 |
 | **六表资产模型** | domain/IP/port/service/component/vuln 关联建模，支持按维度聚合 |
 | **资产变更 diff** | 对比两次扫描，输出新增/消失/未变资产 |
@@ -280,6 +280,8 @@ docker compose up dashboard
 
 为什么 token 是强制的：容器内必须绑 `0.0.0.0` 才能被宿主访问，
 而绑定安全检查规定「绑非回环地址必须有 token」。
+token 只保护三个扫描触发接口；`/api/stats`、`/api/targets` 这类只读接口不鉴权，
+所以不要把服务直接暴露到不可信网络——默认的 `127.0.0.1:8000:8000` 映射就是为此。
 compose 用 `${ASP_API_TOKEN:?...}` 实现，没设就直接报错退出，
 而不是给个默认弱口令或跳过检查。后两种做法都会让安全检查形同虚设。
 
@@ -493,7 +495,7 @@ attack-surface/
 │   │   └── fingerprints.yaml   # 46 条 Web 指纹规则
 │   └── pocs/                   # 内置检测插件
 ├── conf/config.example.yaml
-├── tests/                      # 434 个单元测试（全部离线）
+├── tests/                      # 435 个单元测试（全部离线）
 ├── .github/workflows/ci.yml
 ├── pyproject.toml
 └── requirements.txt
@@ -506,7 +508,7 @@ attack-surface/
 ```bash
 pip install -r requirements-dev.txt
 
-pytest -v            # 434 个用例
+pytest -v            # 435 个用例
 ruff check asp tests # 静态检查
 ```
 
@@ -573,7 +575,7 @@ high      vulnlab-sqli-low-union              .../sqli/low.php?id=-1%20UNION... 
 - [x] YAML PoC 引擎（4 种匹配器 + 提取器 + 白名单 DSL）
 - [x] 负向对照校验
 - [x] 目标可达性判定（不可达时拒绝给出「未发现漏洞」结论）
-- [x] 434 个离线单元测试 + GitHub Actions CI
+- [x] 435 个离线单元测试 + GitHub Actions CI
 - [x] 端口扫描与服务识别（asyncio 连接扫描 + 两阶段 banner 抓取）
 - [x] Web 指纹识别（纯 Python MurmurHash3 + 46 条规则 + 置信度累加）
 - [x] 报告导出（HTML / Markdown / JSON，跨任务聚合）
